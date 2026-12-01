@@ -11,7 +11,7 @@ const MODULES = [
 const PROFILE_FIELDS = ["name", "industry", "description", "address", "email", "phone", "services", "size"];
 
 
-const API_BASE_URL = "https://bloomai-2.onrender.com";
+const API_BASE_URL = "https://bloomai-hwtd.onrender.com";
 
 const api = async (path, options = {}) => {
   const token = localStorage.getItem("bloom_token");
