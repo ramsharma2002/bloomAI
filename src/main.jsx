@@ -10,17 +10,39 @@ const MODULES = [
 ];
 const PROFILE_FIELDS = ["name", "industry", "description", "address", "email", "phone", "services", "size"];
 
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 
+  "https://bloomai-2.onrender.com";
+
 const api = async (path, options = {}) => {
   const token = localStorage.getItem("bloom_token");
-  const response = await fetch(path, {
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
   });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Something went wrong.");
+
+  const text = await response.text();
+
+  let body = null;
+
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new Error("Server returned an invalid response.");
+    }
   }
-  return response.status === 204 ? null : response.json();
+
+  if (!response.ok) {
+    throw new Error(body?.detail || "Something went wrong.");
+  }
+
+  return body;
 };
 
 const safeFileName = (value) => (value || "bloom").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "bloom";
