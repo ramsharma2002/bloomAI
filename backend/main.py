@@ -241,13 +241,54 @@ async def gemini_post(model: str, payload: dict, timeout: float = 120) -> dict:
             return response.json()
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
+        # Read Google's actual error message
+        try:
+            error_data = exc.response.json()
+            google_error = error_data.get("error", {}).get(
+                "message", "Unknown Gemini error"
+            )
+            google_status = error_data.get("error", {}).get(
+                "status", "UNKNOWN"
+            )
+        except ValueError:
+            google_error = exc.response.text[:500]
+            google_status = "UNKNOWN"
+
+        # Log diagnostic information without exposing API keys
+        print(
+            f"Gemini API error: HTTP {status}, "
+            f"status={google_status}, message={google_error}"
+        )
+
         if status == 429:
-            raise HTTPException(502, "Gemini rate limit or quota reached (HTTP 429). Check your Gemini API usage and billing, then try again.")
-        raise HTTPException(502, f"Gemini request failed (HTTP {status}). Check your API key, model access, and billing.")
+            raise HTTPException(
+                502,
+                "Gemini rate limit or quota reached. Please try again later."
+            )
+
+        if status == 503:
+            raise HTTPException(
+                503,
+                "Gemini is temporarily overloaded. Please try again shortly."
+            )
+
+        raise HTTPException(
+            502,
+            f"Gemini API error ({status}): {google_error}"
+        )
+
     except httpx.TimeoutException:
-        raise HTTPException(502, "Gemini took too long to respond. Check your API usage before retrying; the request may have incurred charges.")
-    except (httpx.RequestError, ValueError):
-        raise HTTPException(502, "Could not reach Gemini or read its response.")
+        raise HTTPException(
+            504,
+            "Gemini took too long to respond. Please retry."
+        )
+
+    except httpx.RequestError:
+        raise HTTPException(
+            502,
+            "Could not connect to Gemini API."
+        )
+
 
 
 def gemini_parts(response: dict) -> list:
