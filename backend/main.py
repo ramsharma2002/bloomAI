@@ -57,7 +57,17 @@ class Result(Base):
 
 Base.metadata.create_all(engine)
 app = FastAPI(title="Business Growth Platform")
+from fastapi.middleware.cors import CORSMiddleware
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://bloomai-frontend-p6am.onrender.com"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 def db_session():
     # Keep one database session scoped to a single request.
